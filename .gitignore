@@ -1,0 +1,32 @@
+# Environment files
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env.local
+frontend/.env.*
+
+# Dependencies & Build artifacts
+node_modules/
+backend/vendor/
+frontend/.next/
+frontend/out/
+
+# Logs & Cache
+*.log
+backend/storage/logs/*.log
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+
+# Local scratch, docs & exports
+scratch/
+exports/
+Docc/
+*.pdf
+*.xlsx
+*.xls
+*.docx
+*.csv
+*.sql
+*.bak

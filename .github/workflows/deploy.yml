@@ -1,0 +1,38 @@
+name: Deploy Haiti Mission System
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Pull latest code
+        shell: cmd
+        run: |
+          cd /d C:\Projects\haiti-mission-system
+          git pull origin main
+
+      - name: Update Backend & Run Migrations
+        shell: cmd
+        run: |
+          cd /d C:\Projects\haiti-mission-system\backend
+          composer install --no-interaction --prefer-dist --optimize-autoloader
+          C:\wamp64\bin\php\php8.2.29\php.exe artisan migrate --force
+          C:\wamp64\bin\php\php8.2.29\php.exe artisan config:cache
+
+      - name: Build Frontend
+        shell: cmd
+        run: |
+          cd /d C:\Projects\haiti-mission-system\frontend
+          npm install
+          npm run build
+
+      - name: Restart Services via PM2
+        shell: cmd
+        run: |
+          pm2 restart haiti-backend || pm2 start "C:\wamp64\bin\php\php8.2.29\php.exe artisan serve --host=0.0.0.0 --port=8000" --name haiti-backend --cwd C:\Projects\haiti-mission-system\backend
+          pm2 restart haiti-frontend || pm2 start "npm run start -- -H 0.0.0.0" --name haiti-frontend --cwd C:\Projects\haiti-mission-system\frontend
+          pm2 save
