@@ -38,6 +38,7 @@ jobs:
           npm run build
 
       - name: Restart Services via PM2
+        continue-on-error: true
         shell: cmd
         run: |
           set PHP_EXE=C:\wamp64\bin\php\php8.2.36\php.exe
