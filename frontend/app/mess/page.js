@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { Package, Box, Utensils, Search, Plus, Calendar, Edit2, Loader2, ArrowRightLeft, Soup, MapPin, X, Archive, AlertCircle, History, ChevronDown, Trash2, Wheat, Carrot, Flame, Apple, Beef, Fish, Egg, Coffee, Clock, FileSpreadsheet } from 'lucide-react';
+import { Package, Box, Utensils, Search, Plus, Calendar, Edit2, Loader2, ArrowRightLeft, Soup, MapPin, X, Archive, AlertCircle, History, ChevronDown, Trash2, Wheat, Carrot, Flame, Apple, Beef, Fish, Egg, Coffee, Clock, FileSpreadsheet, LayoutGrid, List } from 'lucide-react';
 import api from '@/lib/axios';
 import Pagination from '@/components/Pagination';
 import MessHistory from '@/components/MessHistory';
@@ -17,6 +17,7 @@ export default function MessPage() {
     const [activeCategory, setActiveCategory] = useState('All');
     const [isHydrated, setIsHydrated] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
+    const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
 
     useEffect(() => {
         const saved = localStorage.getItem('mess_activeCategory');
@@ -469,6 +470,34 @@ export default function MessPage() {
                                     className="w-full sm:w-64 md:w-72 pl-11 pr-4 py-2.5 bg-black/40 border border-white/10 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/50 transition-all shadow-inner hover:bg-black/60 focus:bg-black/60 text-sm"
                                 />
                             </div>
+                            <div className="flex items-center p-1 rounded-xl bg-black/50 border border-white/10 gap-1 flex-shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('grid')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                                        viewMode === 'grid'
+                                            ? 'bg-amber-500 text-black shadow-sm'
+                                            : 'text-slate-400 hover:text-white'
+                                    }`}
+                                    title="Thumbnail View"
+                                >
+                                    <LayoutGrid size={14} />
+                                    <span className="hidden sm:inline">Thumbnails</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('list')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                                        viewMode === 'list'
+                                            ? 'bg-amber-500 text-black shadow-sm'
+                                            : 'text-slate-400 hover:text-white'
+                                    }`}
+                                    title="List View"
+                                >
+                                    <List size={14} />
+                                    <span className="hidden sm:inline">List</span>
+                                </button>
+                            </div>
                             <button 
                                 onClick={() => setIsAddModalOpen(true)}
                                 className="flex-shrink-0 px-5 sm:px-6 py-2.5 rounded-2xl bg-amber-500 text-black font-black text-xs uppercase tracking-wider hover:bg-amber-400 hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all duration-300 flex items-center gap-2 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer shadow-lg"
@@ -496,6 +525,72 @@ export default function MessPage() {
                 </div>
             ) : (
                 <div className="space-y-6">
+                    {viewMode === 'list' ? (
+                        <div className="glass-panel rounded-3xl border border-white/10 overflow-hidden bg-black/40">
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs border-collapse">
+                                    <thead>
+                                        <tr className="border-b border-white/10 bg-white/5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                                            <th className="py-3.5 pl-5 w-12">#</th>
+                                            <th className="py-3.5 px-3">Code</th>
+                                            <th className="py-3.5 px-3">Item Description</th>
+                                            <th className="py-3.5 px-3">Category</th>
+                                            <th className="py-3.5 px-3 text-center">Unit</th>
+                                            <th className="py-3.5 px-3 text-right">Stock Level</th>
+                                            <th className="py-3.5 pr-5 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-white/5">
+                                        {paginatedItems.map((item, idx) => (
+                                            <tr key={item.id} className="hover:bg-white/[0.03] transition-colors">
+                                                <td className="py-3 pl-5 font-mono text-slate-500">{(currentPage - 1) * 12 + idx + 1}</td>
+                                                <td className="py-3 px-3 font-mono">
+                                                    <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold text-[11px]">
+                                                        {item.item_code || '—'}
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-3 font-bold text-white">{item.name}</td>
+                                                <td className="py-3 px-3 text-slate-400">{item.category}</td>
+                                                <td className="py-3 px-3 text-center text-slate-400">{item.unit}</td>
+                                                <td className="py-3 px-3 text-right font-mono">
+                                                    <span className={`text-sm font-black ${Number(item.stock_level) > 0 ? 'text-emerald-400' : 'text-slate-600'}`}>
+                                                        {Number(item.stock_level).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-500 ml-1">{item.unit}</span>
+                                                </td>
+                                                <td className="py-3 pr-5 text-right">
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <button
+                                                            onClick={() => openEdit(item)}
+                                                            className="p-1.5 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+                                                            title="Edit"
+                                                        >
+                                                            <Edit2 size={14} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => openRestock(item)}
+                                                            className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/30 transition-all cursor-pointer"
+                                                            title="Restock"
+                                                        >
+                                                            <Plus size={14} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => openIssue(item)}
+                                                            disabled={Number(item.stock_level) <= 0}
+                                                            className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/30 transition-all disabled:opacity-30 cursor-pointer"
+                                                            title="Issue to Kitchen"
+                                                        >
+                                                            <Utensils size={14} />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                         {paginatedItems.map(item => (
                             <div key={item.id} className="glass-panel rounded-3xl p-6 group hover:border-amber-500/30 transition-all duration-500 hover:shadow-[0_10px_40px_-10px_rgba(245,158,11,0.15)] flex flex-col relative overflow-hidden bg-gradient-to-b from-white/[0.02] to-transparent">
@@ -574,6 +669,7 @@ export default function MessPage() {
                             </div>
                         ))}
                     </div>
+                    )}
                     <Pagination 
                         currentPage={currentPage} 
                         totalItems={filteredItems.length} 
