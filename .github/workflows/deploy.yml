@@ -42,6 +42,8 @@ jobs:
         run: |
           set PHP_EXE=C:\wamp64\bin\php\php8.2.36\php.exe
           if not exist "%PHP_EXE%" set PHP_EXE=php
-          pm2 restart haiti-backend || pm2 start "%PHP_EXE% artisan serve --host=0.0.0.0 --port=8000" --name haiti-backend --cwd "D:\Haiti Syston\backend"
-          pm2 restart haiti-frontend || pm2 start "npm run start -- -H 0.0.0.0" --name haiti-frontend --cwd "D:\Haiti Syston\frontend"
-          pm2 save
+          set PM2_CMD=C:\Users\acer\AppData\Roaming\npm\pm2.cmd
+          if not exist "%PM2_CMD%" set PM2_CMD=pm2
+          "%PM2_CMD%" restart haiti-backend || "%PM2_CMD%" start "%PHP_EXE% artisan serve --host=0.0.0.0 --port=8000" --name haiti-backend --cwd "D:\Haiti Syston\backend"
+          "%PM2_CMD%" restart haiti-frontend || "%PM2_CMD%" start "npm run start -- -H 0.0.0.0" --name haiti-frontend --cwd "D:\Haiti Syston\frontend"
+          "%PM2_CMD%" save
