@@ -12,6 +12,7 @@ jobs:
       - name: Pull latest code
         shell: cmd
         run: |
+          git config --global --add safe.directory "D:/Haiti Syston"
           cd /d "D:\Haiti Syston"
           git pull origin main
 
