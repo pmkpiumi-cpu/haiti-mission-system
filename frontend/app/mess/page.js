@@ -18,6 +18,8 @@ export default function MessPage() {
     const [isHydrated, setIsHydrated] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+    const [lastSlIssueDate, setLastSlIssueDate] = useState(null);
+    const [lastUnIssueDate, setLastUnIssueDate] = useState(null);
 
     useEffect(() => {
         const saved = localStorage.getItem('mess_activeCategory');
@@ -127,6 +129,22 @@ export default function MessPage() {
         try {
             const res = await api.get('/ration-items');
             setItems(res.data);
+            try {
+                const [slHist, unHist] = await Promise.all([
+                    api.get('/ration-history'),
+                    api.get('/un-rations/history'),
+                ]);
+                const slList = Array.isArray(slHist.data) ? slHist.data : (slHist.data?.data || []);
+                const unList = Array.isArray(unHist.data) ? unHist.data : (unHist.data?.data || []);
+                if (slList.length > 0 && slList[0].issued_date) {
+                    setLastSlIssueDate(String(slList[0].issued_date).split('T')[0]);
+                }
+                if (unList.length > 0 && unList[0].issued_date) {
+                    setLastUnIssueDate(String(unList[0].issued_date).split('T')[0]);
+                }
+            } catch (e) {
+                // ignore history fetch errors
+            }
         } catch (error) {
             console.error('Failed to fetch rations', error);
         } finally {
@@ -308,7 +326,7 @@ export default function MessPage() {
                         <span className="text-base">🇱🇰</span>
                         <span>Sri Lanka Contingent Stock</span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-black/30 text-slate-300">
-                            National (69)
+                            National (69){lastSlIssueDate ? ` • Last Issue: ${lastSlIssueDate}` : ''}
                         </span>
                     </button>
 
@@ -323,7 +341,7 @@ export default function MessPage() {
                         <span className="text-base">🇺🇳</span>
                         <span>UN Food Rations Stock</span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-black/30 text-slate-300">
-                            PO 4500183660
+                            PO 4500183660{lastUnIssueDate ? ` • Last Issue: ${lastUnIssueDate}` : ''}
                         </span>
                     </button>
 
