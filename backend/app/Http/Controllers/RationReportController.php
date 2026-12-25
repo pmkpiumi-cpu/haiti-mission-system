@@ -1091,13 +1091,26 @@ class RationReportController extends Controller
 
         $tempPdf = tempnam(sys_get_temp_dir(), 'issue_sheet_') . '.pdf';
 
-        $pythonBin = 'C:\\Users\\msi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe';
-        if (!file_exists($pythonBin)) {
-            $pythonBin = 'python';
+        $pythonCandidates = [
+            'C:\\Users\\msi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe',
+            'C:\\Users\\acer\\AppData\\Local\\Programs\\Python\\Python312\\python.exe',
+            'C:\\Users\\acer\\AppData\\Local\\Programs\\Python\\Python313\\python.exe',
+            'C:\\Users\\acer\\AppData\\Local\\Programs\\Python\\Python311\\python.exe',
+        ];
+        $pythonBin = null;
+        foreach ($pythonCandidates as $candidate) {
+            if (file_exists($candidate)) {
+                $pythonBin = escapeshellarg($candidate);
+                break;
+            }
+        }
+        if (!$pythonBin) {
+            $pyCheck = trim((string) shell_exec('where py 2>NUL'));
+            $pythonBin = $pyCheck !== '' ? 'py' : 'python';
         }
         $scriptPath = base_path('scripts/generate_issue_sheet_pdf.py');
 
-        $cmd = escapeshellarg($pythonBin) . ' ' . escapeshellarg($scriptPath) . ' ' . escapeshellarg($tempPdf) . ' ' . escapeshellarg($tempJson) . ' 2>&1';
+        $cmd = $pythonBin . ' ' . escapeshellarg($scriptPath) . ' ' . escapeshellarg($tempPdf) . ' ' . escapeshellarg($tempJson) . ' 2>&1';
         $output = shell_exec($cmd);
 
         @unlink($tempJson);
