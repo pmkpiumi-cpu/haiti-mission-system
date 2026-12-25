@@ -1055,4 +1055,72 @@ class RationReportController extends Controller
             'Expires' => '0',
         ]);
     }
+
+    /**
+     * Export Landscape Daily Issue Sheet PDF (In-Stock Items Only) for a selected date range.
+     */
+    public function exportIssueSheetPdf(Request $request)
+    {
+        $source = strtolower($request->query('source', 'sl')) === 'un' ? 'un' : 'sl';
+        $startDate = $request->query('start_date', date('Y-m-d'));
+        $endDate = $request->query('end_date', $startDate);
+
+        if ($source === 'un') {
+            $items = \App\Models\UnRationItem::where('stock_level', '>', 0)
+                ->orderBy('category')
+                ->orderBy('name')
+                ->get(['id', 'name', 'category', 'unit', 'stock_level'])
+                ->toArray();
+        } else {
+            $items = \App\Models\RationItem::where('stock_level', '>', 0)
+                ->orderBy('category')
+                ->orderBy('name')
+                ->get(['id', 'name', 'category', 'unit', 'stock_level'])
+                ->toArray();
+        }
+
+        $payload = [
+            'source' => $source,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'items' => $items,
+        ];
+
+        $tempJson = tempnam(sys_get_temp_dir(), 'issue_sheet_json_') . '.json';
+        file_put_contents($tempJson, json_encode($payload));
+
+        $tempPdf = tempnam(sys_get_temp_dir(), 'issue_sheet_') . '.pdf';
+
+        $pythonBin = 'C:\\Users\\msi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe';
+        if (!file_exists($pythonBin)) {
+            $pythonBin = 'python';
+        }
+        $scriptPath = base_path('scripts/generate_issue_sheet_pdf.py');
+
+        $cmd = escapeshellarg($pythonBin) . ' ' . escapeshellarg($scriptPath) . ' ' . escapeshellarg($tempPdf) . ' ' . escapeshellarg($tempJson) . ' 2>&1';
+        $output = shell_exec($cmd);
+
+        @unlink($tempJson);
+
+        if (!file_exists($tempPdf) || filesize($tempPdf) === 0) {
+            return response()->json(['message' => 'Failed to generate Issue Sheet PDF', 'output' => $output], 500);
+        }
+
+        $startDots = str_replace('-', '.', $startDate);
+        $endDots = str_replace('-', '.', $endDate);
+        $prefix = $source === 'un' ? 'UN' : 'SL';
+        $filename = "{$prefix}_RATIONS_ISSUE_SHEET_{$startDots}_TO_{$endDots}_LANDSCAPE.pdf";
+
+        $fileContents = file_get_contents($tempPdf);
+        @unlink($tempPdf);
+
+        return response($fileContents, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Length' => strlen($fileContents),
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ]);
+    }
 }

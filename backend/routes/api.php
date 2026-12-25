@@ -143,6 +143,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/rations/reports/data', [\App\Http\Controllers\RationReportController::class, 'getReportData']);
         Route::get('/rations/reports/export-excel', [\App\Http\Controllers\RationReportController::class, 'exportExcel']);
         Route::get('/rations/reports/export-pdf', [\App\Http\Controllers\RationReportController::class, 'exportPdf']);
+        Route::get('/rations/reports/export-issue-sheet-pdf', [\App\Http\Controllers\RationReportController::class, 'exportIssueSheetPdf']);
     });
 
     // Communication Management

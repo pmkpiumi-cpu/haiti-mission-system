@@ -38,6 +38,13 @@ export default function RationsReportCenter({ initialSource = 'sl', onBackToInve
     const [loading, setLoading] = useState(true);
     const [downloadingExcel, setDownloadingExcel] = useState(false);
     const [downloadingPdf, setDownloadingPdf] = useState(false);
+    const [downloadingIssuePdf, setDownloadingIssuePdf] = useState(null); // 'sl' | 'un' | null
+    const [issueStartDate, setIssueStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+    const [issueEndDate, setIssueEndDate] = useState(() => {
+        const d = new Date();
+        d.setDate(d.getDate() + 2);
+        return d.toISOString().slice(0, 10);
+    });
     const [error, setError] = useState(null);
     const [printedAt, setPrintedAt] = useState('');
 
@@ -364,6 +371,45 @@ export default function RationsReportCenter({ initialSource = 'sl', onBackToInve
         }
     };
 
+    const handleDownloadIssueSheetPdf = async (targetSource) => {
+        if (!issueStartDate || !issueEndDate) {
+            alert('Please select both Start Date and End Date.');
+            return;
+        }
+        if (issueEndDate < issueStartDate) {
+            alert('End Date must be on or after Start Date.');
+            return;
+        }
+        setDownloadingIssuePdf(targetSource);
+        try {
+            const res = await api.get('/rations/reports/export-issue-sheet-pdf', {
+                params: {
+                    source: targetSource,
+                    start_date: issueStartDate,
+                    end_date: issueEndDate,
+                },
+                responseType: 'blob'
+            });
+            const blob = new Blob([res.data], { type: 'application/pdf' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const startDots = issueStartDate.replace(/-/g, '.');
+            const endDots = issueEndDate.replace(/-/g, '.');
+            const prefix = targetSource === 'un' ? 'UN' : 'SL';
+            a.download = `${prefix}_RATIONS_ISSUE_SHEET_${startDots}_TO_${endDots}_LANDSCAPE.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (e) {
+            console.error('Failed to download Issue Sheet PDF', e);
+            alert('Failed to generate Issue Sheet PDF. Please try again.');
+        } finally {
+            setDownloadingIssuePdf(null);
+        }
+    };
+
     // Trigger Print
     const handlePrint = () => {
         setPrintedAt(new Date().toLocaleString());
@@ -536,6 +582,45 @@ export default function RationsReportCenter({ initialSource = 'sl', onBackToInve
                                     </>
                                 )}
                             </button>
+
+                            <div className="flex flex-wrap items-center gap-2 bg-slate-900/80 border border-slate-700/70 rounded-xl px-3 py-1.5">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                                    Issue Sheet (In-Stock):
+                                </span>
+                                <input
+                                    type="date"
+                                    value={issueStartDate}
+                                    onChange={(e) => setIssueStartDate(e.target.value)}
+                                    className="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white"
+                                    title="Issue Sheet Start Date"
+                                />
+                                <span className="text-slate-400 text-xs">to</span>
+                                <input
+                                    type="date"
+                                    value={issueEndDate}
+                                    onChange={(e) => setIssueEndDate(e.target.value)}
+                                    className="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white"
+                                    title="Issue Sheet End Date"
+                                />
+                                <button
+                                    onClick={() => handleDownloadIssueSheetPdf('sl')}
+                                    disabled={downloadingIssuePdf !== null}
+                                    className="px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer bg-amber-600 hover:bg-amber-500 text-white"
+                                    title="Download SL Rations Landscape Issue Sheet PDF (In-Stock Only)"
+                                >
+                                    {downloadingIssuePdf === 'sl' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                                    <span>SL PDF</span>
+                                </button>
+                                <button
+                                    onClick={() => handleDownloadIssueSheetPdf('un')}
+                                    disabled={downloadingIssuePdf !== null}
+                                    className="px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer bg-sky-600 hover:bg-sky-500 text-white"
+                                    title="Download UN Rations Landscape Issue Sheet PDF (In-Stock Only)"
+                                >
+                                    {downloadingIssuePdf === 'un' ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+                                    <span>UN PDF</span>
+                                </button>
+                            </div>
 
                             <button
                                 onClick={handleDownloadCurrentStockPdf}
