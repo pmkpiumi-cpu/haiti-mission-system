@@ -62,7 +62,7 @@ return new class extends Migration
                     continue;
                 }
                 $exists = RationIssue::where('ration_item_id', $item->id)
-                    ->whereDate('issue_date', '2026-12-24')
+                    ->whereDate('issued_date', '2026-12-24')
                     ->where('notes', $noteSl)
                     ->exists();
                 if ($exists) {
@@ -71,7 +71,7 @@ return new class extends Migration
                 RationIssue::create([
                     'ration_item_id' => $item->id,
                     'quantity' => $qty,
-                    'issue_date' => '2026-12-24',
+                    'issued_date' => '2026-12-24',
                     'notes' => $noteSl,
                 ]);
                 $item->stock_level = max(0, (float) $item->stock_level - (float) $qty);
@@ -79,12 +79,12 @@ return new class extends Migration
             }
 
             foreach ($unIssues as $unCode => $qty) {
-                $item = UnRationItem::where('un_number', $unCode)->first();
+                $item = UnRationItem::where('unrs_code', (string) $unCode)->first();
                 if (!$item) {
                     continue;
                 }
                 $exists = UnRationIssue::where('un_ration_item_id', $item->id)
-                    ->whereDate('issue_date', '2026-12-24')
+                    ->whereDate('issued_date', '2026-12-24')
                     ->where('notes', $noteUn)
                     ->exists();
                 if ($exists) {
@@ -93,7 +93,7 @@ return new class extends Migration
                 UnRationIssue::create([
                     'un_ration_item_id' => $item->id,
                     'quantity' => $qty,
-                    'issue_date' => '2026-12-24',
+                    'issued_date' => '2026-12-24',
                     'notes' => $noteUn,
                 ]);
                 $item->stock_level = max(0, (float) $item->stock_level - (float) $qty);
