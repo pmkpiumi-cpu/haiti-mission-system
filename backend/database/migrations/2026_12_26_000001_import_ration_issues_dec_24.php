@@ -57,7 +57,7 @@ return new class extends Migration
 
         DB::transaction(function () use ($slIssues, $unIssues, $noteSl, $noteUn) {
             foreach ($slIssues as $code => $qty) {
-                $item = RationItem::where('slrs_code', $code)->first();
+                $item = RationItem::where('item_code', $code)->first();
                 if (!$item) {
                     continue;
                 }
